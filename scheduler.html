@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Employee Schedule Manager — JS Edition</title>
+<style>
+/* ─── Reset & Base ─────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Syne:wght@400;500;600;700&display=swap');
+
+:root {
+  --bg:          #0f1117;
+  --surface:     #1a1d27;
+  --surface2:    #242836;
+  --border:      #2e3345;
+  --text:        #e2e4eb;
+  --text-muted:  #7a7f99;
+  --accent:      #6ee7b7;
+  --accent-dim:  #3d8b6e;
+  --accent-glow: rgba(110,231,183,.25);
+  --warn:        #f59e0b;
+  --err:         #ef4444;
+  --morning:     #60a5fa;
+  --afternoon:   #fbbf24;
+  --evening:     #a78bfa;
+  --morning-bg:  rgba(96,165,250,.12);
+  --afternoon-bg:rgba(251,191,36,.12);
+  --evening-bg:  rgba(167,139,250,.12);
+  --radius:      10px;
+  --mono:        'IBM Plex Mono', monospace;
+  --sans:        'Syne', sans-serif;
+}
+
+html { font-size: 15px; }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.5;
+  padding: 40px 24px;
+}
+
+/* ─── Layout ───────────────────────────────────────────────── */
+.wrapper {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+/* ─── Header ───────────────────────────────────────────────── */
+.header {
+  text-align: center;
+  margin-bottom: 40px;
+}
+.header h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+.header p {
+  color: var(--text-muted);
+  font-size: .85rem;
+  font-family: var(--mono);
+}
+
+/* ─── Cards ────────────────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+  margin-bottom: 28px;
+}
+.card-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.card-title .dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+
+/* ─── Form Controls ────────────────────────────────────────── */
+.form-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.form-row label {
+  font-size: .82rem;
+  color: var(--text-muted);
+  min-width: 100px;
+  font-family: var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+input[type="text"],
+input[type="number"],
+select {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: .85rem;
+  padding: 8px 12px;
+  outline: none;
+  transition: border-color .2s;
+  flex: 1;
+  min-width: 0;
+}
+input:focus, select:focus { border-color: var(--accent); }
+select option { background: var(--surface2); }
+
+/* ─── Buttons ──────────────────────────────────────────────── */
+.btn {
+  font-family: var(--mono);
+  font-size: .82rem;
+  font-weight: 600;
+  padding: 9px 20px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: transform .1s, box-shadow .2s;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+.btn:active { transform: scale(.96); }
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--bg);
+  box-shadow: 0 0 14px var(--accent-glow);
+}
+.btn-primary:hover { box-shadow: 0 0 22px var(--accent-glow); }
+
+.btn-secondary {
+  background: var(--surface2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+.btn-sm { padding: 5px 12px; font-size: .75rem; }
+
+.btn-danger {
+  background: transparent;
+  color: var(--err);
+  border: 1px solid var(--err);
+}
+.btn-danger:hover { background: rgba(239,68,68,.12); }
+
+.btn-group {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+/* ─── Employee List ────────────────────────────────────────── */
+#employee-list { margin-top: 12px; }
+
+.emp-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  animation: slideIn .25s ease;
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.emp-card-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  min-width: 0;
+}
+.emp-avatar {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: var(--accent-dim);
+  color: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700;
+  font-size: .85rem;
+  flex-shrink: 0;
+}
+.emp-name {
+  font-weight: 600;
+  font-size: .9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.emp-prefs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 3px;
+}
+.pref-badge {
+  font-family: var(--mono);
+  font-size: .7rem;
+  padding: 2px 8px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+.pref-badge.morning    { background: var(--morning-bg);   color: var(--morning); }
+.pref-badge.afternoon  { background: var(--afternoon-bg); color: var(--afternoon); }
+.pref-badge.evening    { background: var(--evening-bg);   color: var(--evening); }
+
+/* ─── Priority Selector ────────────────────────────────────── */
+.prio-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.prio-row label {
+  font-size: .73rem;
+  color: var(--text-muted);
+  font-family: var(--mono);
+  min-width: 68px;
+}
+.prio-row select {
+  flex: none;
+  width: 56px;
+  padding: 5px 6px;
+  font-size: .75rem;
+  text-align: center;
+}
+
+/* ─── Log / Messages ───────────────────────────────────────── */
+#log {
+  font-family: var(--mono);
+  font-size: .76rem;
+  color: var(--text-muted);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  max-height: 160px;
+  overflow-y: auto;
+  margin-top: 12px;
+  display: none;
+}
+#log .log-line { margin-bottom: 4px; }
+#log .log-line.warn { color: var(--warn); }
+#log .log-line.err  { color: var(--err); }
+#log .log-line.ok   { color: var(--accent); }
+
+/* ─── Schedule Table ───────────────────────────────────────── */
+#schedule-section { display: none; }
+
+.schedule-table {
+  width: 100%;
+  border-collapse: collapse;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.schedule-table th {
+  background: var(--surface2);
+  text-align: center;
+  padding: 11px 8px;
+  font-size: .78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+}
+.schedule-table th:last-child { border-right: none; }
+.schedule-table th.morning    { color: var(--morning); }
+.schedule-table th.afternoon  { color: var(--afternoon); }
+.schedule-table th.evening    { color: var(--evening); }
+.schedule-table th.day-head   { color: var(--text-muted); min-width: 100px; }
+
+.schedule-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  vertical-align: top;
+  font-size: .82rem;
+  min-height: 56px;
+}
+.schedule-table td:last-child { border-right: none; }
+.schedule-table td.day-cell {
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface2);
+  font-size: .8rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.schedule-table tr:last-child td { border-bottom: none; }
+
+.shift-chip {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: .73rem;
+  padding: 3px 10px;
+  border-radius: 99px;
+  margin: 2px 2px 2px 0;
+  white-space: nowrap;
+}
+.shift-chip.morning    { background: var(--morning-bg);   color: var(--morning); }
+.shift-chip.afternoon  { background: var(--afternoon-bg); color: var(--afternoon); }
+.shift-chip.evening    { background: var(--evening-bg);   color: var(--evening); }
+
+/* ─── Summary ──────────────────────────────────────────────── */
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+.summary-item {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  text-align: center;
+}
+.summary-item .s-name {
+  font-size: .78rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.summary-item .s-days {
+  font-family: var(--mono);
+  font-size: .75rem;
+  color: var(--text-muted);
+}
+.summary-item .s-days span {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ─── Scrollbar ────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>Employee Schedule Manager</h1>
+    <p>JavaScript Edition — GUI Implementation</p>
+  </div>
+
+  <!-- Step 1: Add Employees -->
+  <div class="card" id="input-card">
+    <div class="card-title"><span class="dot"></span> Add Employees</div>
+
+    <div class="form-row">
+      <label>Name</label>
+      <input type="text" id="emp-name-input" placeholder="e.g. Alice Johnson" />
+    </div>
+
+    <div style="margin-top:14px; margin-bottom:6px;">
+      <span style="font-size:.78rem; color:var(--text-muted); font-family:var(--mono); text-transform:uppercase; letter-spacing:.04em;">Shift Priority Ranking (1 = top choice)</span>
+    </div>
+    <div class="prio-row"><label>Morning</label>
+      <select id="prio-morning"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option></select>
+    </div>
+    <div class="prio-row"><label>Afternoon</label>
+      <select id="prio-afternoon"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select>
+    </div>
+    <div class="prio-row"><label>Evening</label>
+      <select id="prio-evening"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option></select>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn btn-secondary btn-sm" onclick="addEmployee()">+ Add Employee</button>
+      <button class="btn btn-primary btn-sm" onclick="generateSchedule()">⚡ Generate Schedule</button>
+    </div>
+
+    <div id="employee-list"></div>
+  </div>
+
+  <!-- Log -->
+  <div id="log"></div>
+
+  <!-- Step 2: Schedule Output -->
+  <div class="card" id="schedule-section">
+    <div class="card-title"><span class="dot"></span> Final Weekly Schedule</div>
+    <div id="schedule-table-container"></div>
+    <div id="summary-container"></div>
+    <div style="margin-top:20px;">
+      <button class="btn btn-secondary btn-sm" onclick="resetAll()">↺ Reset Everything</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── Constants ──────────────────────────────────────────────────────────────
+const DAYS        = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const SHIFTS      = ['Morning','Afternoon','Evening'];
+const MAX_DAYS    = 5;
+const MIN_PER_SHIFT = 2;
+
+// ─── State ──────────────────────────────────────────────────────────────────
+let employees = [];   // { name, prefs: [{shift, priority},...], daysWorked }
+let schedule  = [];   // [day][shift] = [empIndex, ...]
+
+// ─── Logging ────────────────────────────────────────────────────────────────
+function log(msg, cls = '') {
+  const el = document.getElementById('log');
+  el.style.display = 'block';
+  const line = document.createElement('div');
+  line.className = 'log-line ' + cls;
+  line.textContent = msg;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+}
+function clearLog() {
+  const el = document.getElementById('log');
+  el.innerHTML = '';
+  el.style.display = 'none';
+}
+
+// ─── Validation helper: ensure priorities are 1,2,3 with no duplicates ─────
+function validatePriorities() {
+  const m = parseInt(document.getElementById('prio-morning').value);
+  const a = parseInt(document.getElementById('prio-afternoon').value);
+  const e = parseInt(document.getElementById('prio-evening').value);
+  const vals = [m, a, e];
+  const unique = new Set(vals);
+  if (unique.size !== 3) {
+    log('[!] Each priority (1, 2, 3) must be used exactly once.', 'warn');
+    return null;
+  }
+  return { morning: m, afternoon: a, evening: e };
+}
+
+// ─── Add Employee ───────────────────────────────────────────────────────────
+function addEmployee() {
+  const nameInput = document.getElementById('emp-name-input');
+  let name = nameInput.value.trim();
+  if (!name) { log('[!] Please enter a name.', 'warn'); return; }
+
+  const prios = validatePriorities();
+  if (!prios) return;
+
+  // Check duplicate name
+  if (employees.some(e => e.name.toLowerCase() === name.toLowerCase())) {
+    log('[!] An employee with that name already exists.', 'warn');
+    return;
+  }
+
+  const prefs = [
+    { shift: 0, priority: prios.morning },
+    { shift: 1, priority: prios.afternoon },
+    { shift: 2, priority: prios.evening }
+  ];
+
+  employees.push({ name, prefs, daysWorked: 0 });
+  nameInput.value = '';
+  renderEmployeeList();
+  log('[+] Added: ' + name, 'ok');
+}
+
+// ─── Remove Employee ────────────────────────────────────────────────────────
+function removeEmployee(idx) {
+  const name = employees[idx].name;
+  employees.splice(idx, 1);
+  renderEmployeeList();
+  log('[-] Removed: ' + name, 'warn');
+}
+
+// ─── Render Employee List ───────────────────────────────────────────────────
+function renderEmployeeList() {
+  const container = document.getElementById('employee-list');
+  container.innerHTML = '';
+
+  employees.forEach((emp, i) => {
+    // Sort prefs by priority to display
+    const sorted = [...emp.prefs].sort((a, b) => a.priority - b.priority);
+
+    const card = document.createElement('div');
+    card.className = 'emp-card';
+
+    const initials = emp.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+
+    card.innerHTML = `
+      <div class="emp-card-left">
+        <div class="emp-avatar">${initials}</div>
+        <div>
+          <div class="emp-name">${emp.name}</div>
+          <div class="emp-prefs">
+            ${sorted.map(p => `<span class="pref-badge ${SHIFTS[p.shift].toLowerCase()}">#${p.priority} ${SHIFTS[p.shift]}</span>`).join('')}
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="removeEmployee(${i})">✕</button>
+    `;
+    container.appendChild(card);
+  });
+}
+
+// ─── Schedule Helpers ───────────────────────────────────────────────────────
+function isAssignedOnDay(empIdx, day) {
+  for (let s = 0; s < SHIFTS.length; s++) {
+    if (schedule[day][s].includes(empIdx)) return true;
+  }
+  return false;
+}
+
+function getSortedPrefs(emp) {
+  return [...emp.prefs].sort((a, b) => a.priority - b.priority);
+}
+
+// ─── Build Initial Schedule ─────────────────────────────────────────────────
+function buildInitialSchedule() {
+  // Reset schedule
+  schedule = DAYS.map(() => SHIFTS.map(() => []));
+  employees.forEach(e => { e.daysWorked = 0; });
+
+  // Place each employee on up to MAX_DAYS days, respecting their top preferences
+  for (let e = 0; e < employees.length; e++) {
+    const sortedPrefs = getSortedPrefs(employees[e]);
+
+    for (let day = 0; day < DAYS.length; day++) {
+      if (employees[e].daysWorked >= MAX_DAYS) break;   // loop guard
+
+      let placed = false;
+      // Try each preference in priority order — nested loop over preferences
+      for (let p = 0; p < sortedPrefs.length; p++) {
+        const shift = sortedPrefs[p].shift;
+        if (!isAssignedOnDay(e, day)) {
+          schedule[day][shift].push(e);
+          employees[e].daysWorked++;
+          placed = true;
+          break;   // one shift per day — break out
+        }
+      }
+      // If not placed (already working that day), continue to next day
+      if (!placed) continue;
+    }
+  }
+}
+
+// ─── Resolve Conflicts & Fill Understaffed Shifts ───────────────────────────
+function resolveConflictsAndFill() {
+  // Phase 1: Fill under-staffed shifts with random eligible employees
+  for (let day = 0; day < DAYS.length; day++) {
+    for (let shift = 0; shift < SHIFTS.length; shift++) {
+      while (schedule[day][shift].length < MIN_PER_SHIFT) {
+        // Collect eligible: not already on this day, under max days
+        const eligible = [];
+        for (let e = 0; e < employees.length; e++) {
+          if (!isAssignedOnDay(e, day) && employees[e].daysWorked < MAX_DAYS) {
+            eligible.push(e);
+          }
+        }
+
+        if (eligible.length === 0) {
+          // Conditional: warn and break if no one can fill this slot
+          log(`[!] Cannot fill ${SHIFTS[shift]} on ${DAYS[day]} — no eligible employees.`, 'warn');
+          break;
+        }
+
+        // Random selection from eligible pool
+        const pick = eligible[Math.floor(Math.random() * eligible.length)];
+        schedule[day][shift].push(pick);
+        employees[pick].daysWorked++;
+        log(`    → Randomly assigned ${employees[pick].name} to ${SHIFTS[shift]} on ${DAYS[day]}`, 'ok');
+      }
+    }
+  }
+
+  // Phase 2: Conflict detection — scan for any employee appearing twice on a day
+  for (let day = 0; day < DAYS.length; day++) {
+    const seenOnDay = new Set();
+    for (let shift = 0; shift < SHIFTS.length; shift++) {
+      const kept = [];
+      for (const e of schedule[day][shift]) {
+        if (seenOnDay.has(e)) {
+          // CONFLICT found — branch into resolution logic
+          log(`[!] CONFLICT: ${employees[e].name} double-booked on ${DAYS[day]}`, 'err');
+
+          // Try to relocate to a later day
+          let relocated = false;
+          for (let d2 = day + 1; d2 < DAYS.length; d2++) {
+            if (!isAssignedOnDay(e, d2) && employees[e].daysWorked < MAX_DAYS) {
+              // Pick their highest-priority available shift on that day
+              const sp = getSortedPrefs(employees[e]);
+              for (const pref of sp) {
+                schedule[d2][pref.shift].push(e);
+                log(`    → Reassigned to ${SHIFTS[pref.shift]} on ${DAYS[d2]}`, 'ok');
+                relocated = true;
+                break;
+              }
+              if (relocated) break;
+            }
+          }
+          if (!relocated) {
+            employees[e].daysWorked--;
+            log(`    → No slot found; removed from extra assignment.`, 'warn');
+          }
+        } else {
+          seenOnDay.add(e);
+          kept.push(e);
+        }
+      }
+      schedule[day][shift] = kept;
+    }
+  }
+}
+
+// ─── Generate Schedule (orchestrator) ───────────────────────────────────────
+function generateSchedule() {
+  clearLog();
+  document.getElementById('schedule-section').style.display = 'none';
+
+  // Validation: need at least 4 employees
+  if (employees.length < 4) {
+    log('[!] Please add at least 4 employees before generating a schedule.', 'warn');
+    return;
+  }
+
+  log('── Starting schedule generation ──', '');
+  buildInitialSchedule();
+  log('── Initial placement complete. Resolving conflicts… ──', '');
+  resolveConflictsAndFill();
+  log('── Schedule finalized. ──', 'ok');
+
+  renderSchedule();
+}
+
+// ─── Render Schedule Table ──────────────────────────────────────────────────
+function renderSchedule() {
+  const container = document.getElementById('schedule-table-container');
+
+  // Build table header
+  let html = '<table class="schedule-table"><thead><tr>';
+  html += '<th class="day-head">Day</th>';
+  for (let s = 0; s < SHIFTS.length; s++) {
+    html += `<th class="${SHIFTS[s].toLowerCase()}">${SHIFTS[s]}</th>`;
+  }
+  html += '</tr></thead><tbody>';
+
+  // Build each day row
+  for (let day = 0; day < DAYS.length; day++) {
+    html += '<tr>';
+    html += `<td class="day-cell">${DAYS[day]}</td>`;
+
+    for (let shift = 0; shift < SHIFTS.length; shift++) {
+      const shiftClass = SHIFTS[shift].toLowerCase();
+      const emps = schedule[day][shift];
+      let cellContent = '';
+
+      // Loop over employees in this shift — conditional styling for understaffed
+      if (emps.length === 0) {
+        cellContent = '<span style="color:var(--err);font-size:.72rem;font-family:var(--mono);">— empty —</span>';
+      } else {
+        for (const e of emps) {
+          cellContent += `<span class="shift-chip ${shiftClass}">${employees[e].name}</span>`;
+        }
+        // Warn visually if under minimum
+        if (emps.length < MIN_PER_SHIFT) {
+          cellContent += `<br><span style="color:var(--warn);font-size:.68rem;font-family:var(--mono);">⚠ understaffed</span>`;
+        }
+      }
+
+      html += `<td>${cellContent}</td>`;
+    }
+    html += '</tr>';
+  }
+
+  html += '</tbody></table>';
+  container.innerHTML = html;
+
+  // Render summary
+  renderSummary();
+
+  // Show section
+  document.getElementById('schedule-section').style.display = 'block';
+}
+
+// ─── Render Employee Summary ────────────────────────────────────────────────
+function renderSummary() {
+  const container = document.getElementById('summary-container');
+  let html = '<div style="margin-top:22px;"><span style="font-size:.78rem;color:var(--text-muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:.04em;">Employee Summary</span></div>';
+  html += '<div class="summary-grid">';
+
+  for (let e = 0; e < employees.length; e++) {
+    html += `
+      <div class="summary-item">
+        <div class="s-name">${employees[e].name}</div>
+        <div class="s-days"><span>${employees[e].daysWorked}</span> / ${MAX_DAYS} days</div>
+      </div>`;
+  }
+
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+// ─── Reset Everything ───────────────────────────────────────────────────────
+function resetAll() {
+  employees = [];
+  schedule  = [];
+  renderEmployeeList();
+  clearLog();
+  document.getElementById('schedule-section').style.display = 'none';
+  log('All data cleared.', 'ok');
+}
+</script>
+</body>
+</html>
